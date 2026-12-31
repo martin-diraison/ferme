@@ -10,7 +10,7 @@ import { viewHome, viewMove, viewCarte, viewCal, viewFoin, viewPlus, viewNav, vi
 import { parcelView, padScreenSize, MIN_TAP_PX } from "./mapsvg.js";
 import { attachMapGestures } from "./mapgesture.js";
 
-const VERSION = "9.3.0";
+const VERSION = "9.4.0";
 const app = document.getElementById("app");
 let BASE_CARTE = null;
 const SET = { restTarget: 45, pressureMax: 2, longStay: 10, theme: "light" };
@@ -21,7 +21,7 @@ const S = {
   cal: { lotId: null, year: null, sel: null, fs: false },
   lotEdit: null, newCat: { name: "", ugb: "" },
   journal: { kind: "moves", lotId: "", from: "", to: "", limit: 100 },
-  foin: { per: null }, /* période de l'onglet Foin : cur | j30 | m12 | yAAAA | ep:AAAA-MM-JJ (null = par défaut) */
+  foin: { per: null, allIn: false }, /* période de l'onglet Foin : m1 | m3 | m12 | yAAAA | all | r:AAAA-MM:AAAA-MM (null = 12 mois) ; allIn = toutes les rentrées affichées */
   syncForm: { url: "", secret: "" }, syncMsg: "", restoreMsg: "", mapMsg: "", exYear: new Date().getFullYear(),
   files: {}, sheet: null, sheetBack: null, toast: null
 };
@@ -189,6 +189,15 @@ const A = {
 
   /* --- Foin --- */
   "foin-per": (d) => { S.foin.per = d.v; render(); },
+  /* période au mois près : Du / Au, un cran = un mois ; Du ne dépasse pas Au (et inversement) */
+  "per-step": (d) => {
+    const shift = (ym, n) => { const t = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0"); };
+    const now = C.today.slice(0, 7), n = Number(d.v);
+    let a = d.from, b = d.to;
+    if (d.k === "from") { a = shift(a, n); if (a > now) a = now; if (a > b) b = a; }
+    else { b = shift(b, n); if (b > now) b = now; if (b < a) a = b; }
+    S.foin.per = "r:" + a + ":" + b; render();
+  },
   "foin-journal": (d) => { S.journal = { kind: "foins", lotId: d.lot || "", from: "", to: "", limit: 100 }; go("plus", "journal"); },
   "foin-open": (d) => { const p = lastFoin(d.lot); S.sheet = { type: "foin", lotId: d.lot, ftype: p ? p.type : null, year: p ? p.year : new Date().getFullYear(), date: C.today }; render(); },
   "foin-quick": async (d) => {
@@ -213,6 +222,41 @@ const A = {
     const lot = lotById(rec.lotId);
     toast((rec.type === "enrubanne" ? "Enrubanné " : "Foin ") + rec.year + " · " + (lot ? lot.name : ""), async () => { await store.remove("foins", rec.id); toast("Saisie de foin annulée"); });
   },
+
+  /* --- Stock de foin : rentrées --- */
+  "stk-new": () => {
+    const last = store.live("stocks").sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+    S.sheet = { type: "stock", id: null, ftype: last ? last.type : "foin", year: new Date().getFullYear(), n: "", date: C.today }; render();
+    setTimeout(() => { const el = document.querySelector('[data-in="stk-n"]'); if (el) el.focus(); }, 30);
+  },
+  "stk-edit": (d) => { const r = store.get("stocks", d.id); if (!r) return; S.sheet = { type: "stock", id: r.id, ftype: r.type, year: r.year, n: String(r.n), date: r.date }; render(); },
+  "stk-type": (d) => { S.sheet.ftype = d.v; render(); },
+  "stk-year": (d) => { S.sheet.year = +d.v; render(); },
+  "stk-step": (d) => { S.sheet.n = String(Math.max(1, (parseInt(S.sheet.n, 10) || 0) + Number(d.v))); render(); },
+  "stk-day": (d) => { S.sheet.date = d.d; render(); },
+  "stk-cal": () => { S.sheetBack = S.sheet; const t = S.sheet.date; S.sheet = { type: "date", target: "stk", y: +t.slice(0, 4), m: +t.slice(5, 7) - 1 }; render(); },
+  "stk-save": async () => {
+    const sh = S.sheet, n = parseInt(sh.n, 10), year = parseInt(sh.year, 10);
+    if (!(n > 0) || !(year > 1990)) return;
+    const what = (sh.ftype === "enrubanne" ? "Enrubanné " : "Foin ") + year;
+    if (sh.id) {
+      const r = store.get("stocks", sh.id); if (!r) return;
+      const prev = { date: r.date, type: r.type, year: r.year, n: r.n };
+      Object.assign(r, { date: sh.date, type: sh.ftype, year, n });
+      await store.save("stocks", r); S.sheet = null;
+      toast("Rentrée corrigée · " + what, async () => { Object.assign(r, prev); await store.save("stocks", r); toast("Correction annulée"); });
+    } else {
+      const rec = { id: uid("st"), date: sh.date, type: sh.ftype, year, n, createdAt: Date.now() };
+      await store.save("stocks", rec); S.sheet = null;
+      toast("+" + n + " · " + what + " rentré" + (n > 1 ? "s" : ""), async () => { await store.remove("stocks", rec.id); toast("Rentrée annulée"); });
+    }
+  },
+  "stk-del": async () => {
+    const r = store.get("stocks", S.sheet.id); if (!r) return;
+    await store.remove("stocks", r.id); S.sheet = null;
+    toast("Rentrée supprimée", async () => { r.deleted = false; await store.save("stocks", r); toast("Suppression annulée"); }, 8000);
+  },
+  "stk-all": () => { S.foin.allIn = !S.foin.allIn; render(); },
 
   /* --- Calendrier de date (feuille) --- */
   "date-month": (d) => { let m = S.sheet.m + Number(d.v), y = S.sheet.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } S.sheet.m = m; S.sheet.y = y; render(); },
@@ -364,7 +408,7 @@ const A = {
   "set-theme": async (d) => { SET.theme = d.v; applyTheme(); await saveSettings(); render(); },
   "reset-all": async () => {
     const warn = await pendingWarning();
-    S.sheet = { type: "confirm", title: "Effacer les données de cet appareil ?", text: "Troupeaux, déplacements, compositions et foin seront effacés de cet appareil. Le tableur n’est pas modifié : les données déjà envoyées se récupèrent par la synchronisation." + warn, ok: "Tout effacer", danger: true, run: async () => {
+    S.sheet = { type: "confirm", title: "Effacer les données de cet appareil ?", text: "Troupeaux, déplacements, compositions, foin et stock de foin seront effacés de cet appareil. Le tableur n’est pas modifié : les données déjà envoyées se récupèrent par la synchronisation." + warn, ok: "Tout effacer", danger: true, run: async () => {
       if (!(await flushBeforeReplace())) return;
       await store.wipeAll(); await store.setMeta("sync.cursor", 0); go("home"); toast("Données de l’appareil effacées");
     } };
@@ -412,8 +456,8 @@ const A = {
 };
 
 /* ---------------- saisies (champs) ---------------- */
-const LIVE_INPUTS = new Set(["move-q", "newlot-name", "comp-n", "newcat-name", "newcat-ugb", "sync-url", "sync-secret"]);
-const RERENDER_ON_INPUT = new Set(["move-q", "newlot-name", "comp-n"]);
+const LIVE_INPUTS = new Set(["move-q", "newlot-name", "comp-n", "newcat-name", "newcat-ugb", "sync-url", "sync-secret", "stk-n"]);
+const RERENDER_ON_INPUT = new Set(["move-q", "newlot-name", "comp-n", "stk-n"]);
 const I = {
   "move-q": (v) => { S.move.q = v; },
   "newlot-name": (v) => { S.sheet.name = v; },
@@ -437,6 +481,7 @@ const I = {
   "cat-name": async (v, el) => { const c = store.get("cats", el.dataset.id); if (c && v.trim()) { c.name = v.trim(); await store.save("cats", c, { silent: true }); } },
   "cat-ugb": async (v, el) => { const c = store.get("cats", el.dataset.id); if (c) { c.ugb = toNum(v); await store.save("cats", c, { silent: true }); } },
   "em-lot": (v) => { S.sheet.lotId = v; }, "em-date": (v) => { if (v) S.sheet.date = v; }, "em-to": (v) => { S.sheet.to = v; },
+  "stk-n": (v) => { S.sheet.n = v.replace(/\D/g, ""); }, "stk-yearin": (v) => { S.sheet.year = v; },
   "ef-lot": (v) => { S.sheet.lotId = v; }, "ef-date": (v) => { if (v) S.sheet.date = v; }, "ef-year": (v) => { S.sheet.year = v; },
 };
 
@@ -567,7 +612,7 @@ async function restoreFile(file) {
     /* fichier de réparation : ajoute / met à jour des enregistrements, ne supprime rien */
     const list = [];
     for (const e of store.ENTITIES) for (const r of obj.records[e] || []) if (r && r.id) list.push({ entity: e, rec: r });
-    const parts = store.ENTITIES.filter((e) => (obj.records[e] || []).length).map((e) => obj.records[e].filter((r) => !r.deleted).length + " " + ({ lots: "troupeau(x)", cats: "catégorie(s)", comps: "composition(s)", moves: "déplacement(s)", foins: "foin" })[e]);
+    const parts = store.ENTITIES.filter((e) => (obj.records[e] || []).length).map((e) => obj.records[e].filter((r) => !r.deleted).length + " " + ({ lots: "troupeau(x)", cats: "catégorie(s)", comps: "composition(s)", moves: "déplacement(s)", foins: "foin", stocks: "rentrée(s) de foin" })[e]);
     const dels = list.filter((x) => x.rec.deleted).map((x) => x.rec.name || (x.entity === "moves" ? "1 déplacement" : x.rec.id));
     S.sheet = { type: "confirm", title: "Ajouter « " + file.name + " » ?", text: (obj.description ? obj.description + " " : "") + "Contenu : " + parts.join(", ") + "." + (dels.length ? " Supprime aussi : " + dels.join(", ") + "." : " Rien n’est supprimé.") + " Les éléments de même identifiant sont mis à jour.", ok: "Ajouter", run: async () => {
       await store.saveMany(list);

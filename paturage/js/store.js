@@ -2,7 +2,7 @@
    Chaque enregistrement porte updatedAt (ms) ; en cas de conflit, le plus récent gagne.
    Les suppressions sont « douces » (deleted:true) pour pouvoir être synchronisées. */
 
-export const ENTITIES = ["lots", "cats", "comps", "moves", "foins"];
+export const ENTITIES = ["lots", "cats", "comps", "moves", "foins", "stocks"];
 const DB_NAME = "paturage_v9";
 let db = null;
 
@@ -22,7 +22,7 @@ export async function openDB() {
 }
 
 /* ---------- données en mémoire ---------- */
-export const DATA = { lots: [], cats: [], comps: [], moves: [], foins: [] };
+export const DATA = { lots: [], cats: [], comps: [], moves: [], foins: [], stocks: [] };
 const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); }
 function emit(info) { listeners.forEach((fn) => { try { fn(info); } catch (e) { console.error(e); } }); }

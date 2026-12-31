@@ -213,3 +213,22 @@ export function hayRate(foins, today, gap = HAY_GAP) {
   const days = hayPeriods(foins, today, gap).reduce((t, e) => t + daysBetween(e.from, e.live ? today : e.to) + 1, 0);
   return days ? foins.length / days * 7 : null;
 }
+
+/* ---------- Foin : stock par lot de fauche ----------
+   Un lot de fauche = type (foin | enrubanne) + année de fauche. Stock = round-ballers rentrés
+   (enregistrements « stocks » : { date, type, year, n }) − round-ballers distribués (« foins »).
+   Renvoie [{ key, type, year, in, out, left }], année la plus récente d'abord, foin avant enrubanné. */
+export const hayKind = (t) => (t === "enrubanne" ? "enrubanne" : "foin");
+export function hayStock(stocks, foins) {
+  const m = new Map();
+  const at = (type, year) => {
+    const k = hayKind(type) + ":" + Number(year);
+    if (!m.has(k)) m.set(k, { key: k, type: hayKind(type), year: Number(year), in: 0, out: 0, left: 0 });
+    return m.get(k);
+  };
+  for (const s of stocks) at(s.type, s.year).in += Math.max(0, Number(s.n) || 0);
+  for (const f of foins) at(f.type, f.year).out++;
+  const list = [...m.values()];
+  for (const e of list) e.left = e.in - e.out;
+  return list.sort((a, b) => b.year - a.year || (a.type === "foin" ? -1 : 1));
+}

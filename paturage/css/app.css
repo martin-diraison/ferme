@@ -222,3 +222,43 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .hay-weeks i { display: block; width: 100%; border-radius: 3px 3px 0 0; }
 .hay-wlab { display: flex; gap: 5px; margin-top: 3px; }
 .hay-wlab span { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+
+/* Stock de foin (v9.4) */
+.stk-rows { margin-top: 12px; border-top: 1px solid var(--line2); }
+.stk-row { padding: 12px 0; border-bottom: 1px solid var(--line2); }
+.stk-row:last-child { border-bottom: none; }
+.stk-head { display: flex; align-items: center; gap: 12px; }
+.stk-head .grow { flex: 1 1 auto; min-width: 0; }
+.stk-row .t1 { display: block; font-size: 16px; font-weight: 700; }
+.stk-row .t2 { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+.stk-row .hay-count { font-size: 26px; }
+.stk-row.neg .t2, .stk-row.neg .hay-count { color: var(--warn-text); }
+/* round-ballers vus de face : paquets de 10 (5 × 2) */
+.bales { display: flex; flex-wrap: wrap; gap: 10px 9px; margin-top: 10px; }
+.bale-10 { display: grid; grid-template-columns: repeat(5, var(--bale)); gap: 3px; --bale: 15px; }
+@media (min-width: 600px) { .bale-10 { --bale: 21px; } }
+.bale { display: block; width: var(--bale, 14px); height: var(--bale, 14px); border-radius: 50%; }
+.bale.foin { background: radial-gradient(circle, #8A5A0B 0 10%, #E0AE4E 11% 30%, #B07C22 31% 37%, #E0AE4E 38% 60%, #B07C22 61% 67%, #E8BC62 68%); box-shadow: inset 0 0 0 1px rgba(90, 55, 0, .35); }
+.bale.enrubanne { background: radial-gradient(circle at 34% 30%, #8FD18F 0 10%, #3E9442 34%, #24642A 78%, #1B4F20); box-shadow: inset 0 0 0 1px rgba(0, 40, 0, .35); }
+.bale.used { box-shadow: inset 0 0 0 1.5px var(--line); }
+.bale.miss { border: 1.5px dashed var(--warn-text); }
+.bale-legend { margin-top: 12px; align-items: center; }
+.bale-legend .bale { --bale: 14px; border-radius: 50%; display: inline-block; vertical-align: -2px; margin-right: 5px; }
+.stepper { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; }
+.stepper .input { text-align: center; font-size: 22px; font-weight: 700; }
+.stepper .btn { font-size: 26px; padding: 0; }
+.chips.fill > .chip-in { flex: 1 1 0; min-width: 0; min-height: 48px; border-radius: 999px; text-align: center; padding: 0 6px; font-weight: 700; }
+.chips.fill > .chip-in.on { border-color: var(--primary); }
+/* écrans de 360 px (Galaxy XCover 5) : les boutons de date tiennent sur une ligne */
+@media (max-width: 380px) {
+  .chips.fill > .chip { font-size: 14px; padding: 0 3px; white-space: nowrap; letter-spacing: -0.2px; }
+}
+/* choix de la période de consommation (au mois près) */
+.per-chips > .chip { flex: 1 1 auto; min-height: 44px; padding: 0 12px; }
+.per-card { margin-top: 8px; padding: 6px 12px; }
+.per-card.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.per-row { display: grid; grid-template-columns: 34px 48px 1fr 48px; align-items: center; gap: 8px; padding: 4px 0; }
+.per-row + .per-row { border-top: 1px solid var(--line2); }
+.per-lab { color: var(--muted); font-weight: 700; }
+.per-val { text-align: center; font-size: 17px; }
+.per-arr { width: 48px; padding: 0; }

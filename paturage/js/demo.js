@@ -25,8 +25,32 @@ export function demoRecords() {
   const moves = [];
   let seq = 1;
   for (const lotId in plan) for (const [to, d] of plan[lotId]) moves.push(st({ id: "demo_mv" + seq, lotId, date: addDays(y0, d), to, createdAt: seq++ }));
+  /* Foin simulé sur 18 mois : rentrées l'été (foin + enrubanné), distributions l'hiver dernier,
+     pendant une sécheresse d'août et cet hiver. Chaque round-baller est pris dans le lot de fauche
+     le plus ancien encore en stock (1 sur 4 en enrubanné s'il en reste). */
+  const y = +t.slice(0, 4), D = (n) => addDays(t, n);
+  const stocks = [
+    [-560, "enrubanne", y - 1, 25], [-545, "foin", y - 1, 80], [-530, "foin", y - 1, 40],
+    [-190, "enrubanne", y, 18], [-180, "foin", y, 60], [-170, "foin", y, 45]
+  ].map(([d, type, year, n], i) => st({ id: "demo_st" + i, date: D(d), type, year, n, createdAt: seq++ }));
+  const left = {};
+  for (const r of stocks) left[r.type + r.year] = (left[r.type + r.year] || 0) + r.n;
+  const periods = [
+    [-405, -275, { demo_jum: 3, demo_tra: 3, demo_jeu: 5, demo_pon: 6 }],
+    [-150, -115, { demo_jum: 5, demo_tra: 5 }],
+    [-37, 0, { demo_jum: 3, demo_tra: 3, demo_pon: 4, demo_jeu: 6 }]
+  ];
+  const days = [];
+  periods.forEach(([from, to, every]) => Object.entries(every).forEach(([lotId, k], j) => { for (let d = from + j; d <= to; d += k) days.push([d, lotId]); }));
+  days.sort((p, q) => p[0] - q[0]);
   const foins = [];
-  [["demo_jum", [176, 183, 190, 197, 204]], ["demo_tra", [168, 175, 182, 189, 196, 203]], ["demo_pon", [198, 200, 202, 204]]].forEach(([lotId, ds]) =>
-    ds.forEach((d, i) => foins.push(st({ id: "demo_fo_" + lotId + i, lotId, date: addDays(y0, d), type: i % 3 === 2 ? "enrubanne" : "foin", year: +t.slice(0, 4), createdAt: seq++ }))));
-  return { lots, cats, comps, moves, foins };
+  days.forEach(([d, lotId], i) => {
+    const date = D(d), open = (type) => stocks.filter((r) => r.type === type && r.date <= date && left[type + r.year] > 0).map((r) => r.year).sort()[0];
+    let type = i % 4 === 3 ? "enrubanne" : "foin", year = open(type);
+    if (year === undefined) { type = type === "foin" ? "enrubanne" : "foin"; year = open(type); }
+    if (year === undefined) return;
+    left[type + year]--;
+    foins.push(st({ id: "demo_fo" + i, lotId, date, type, year, createdAt: seq++ }));
+  });
+  return { lots, cats, comps, moves, foins, stocks };
 }

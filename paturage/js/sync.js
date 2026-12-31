@@ -73,6 +73,7 @@ export function viewOf(entity, r) {
     const p = GEO.byId[r.to];
     return { troupeau: lotName(r.lotId), date: r.date, destination: padLabel(r.to), parcelle: p ? parcelLabel(p.parcel) : "", surface_ha: p ? Math.round(p.area * 10000) / 10000 : "" };
   }
+  if (entity === "stocks") return { date: r.date, type: r.type === "enrubanne" ? "Enrubanné" : "Foin", annee_fauche: r.year, nombre: r.n };
   if (entity === "foins") return { troupeau: lotName(r.lotId), date: r.date, type: r.type === "enrubanne" ? "Enrubanné" : "Foin", annee_fauche: r.year };
   return {};
 }
@@ -85,13 +86,14 @@ export async function syncNow({ full = false } = {}) {
   SYNC.busy = true; emit();
   try {
     /* 1. envoi, par paquets */
-    let items = await outboxAll();
+    let items = await outboxAll(), refused = "";
     while (items.length) {
       const batch = items.slice(0, 150);
       const res = await call({ action: "push", ops: batch.map((it) => ({ entity: it.entity, rec: it.rec, view: viewOf(it.entity, it.rec) })) });
       const acked = new Set(res.acked || []);
       await outboxAck(batch.filter((it) => acked.has(it.key)));
-      if (acked.size < batch.length) throw new Error("Le serveur n'a pas confirmé tous les envois.");
+      if (acked.size < batch.length) refused = batch.some((it) => !acked.has(it.key) && it.entity === "stocks")
+        ? "Le script du tableur ne connaît pas encore les rentrées de foin : mettez-le à jour (v9.4)." : "Le serveur n'a pas confirmé tous les envois.";
       items = items.slice(150);
     }
     /* 2. réception */
@@ -99,6 +101,7 @@ export async function syncNow({ full = false } = {}) {
     const res = await call({ action: "pull", since });
     const n = await applyRemote(res.records || []);
     await setMeta("sync.cursor", res.serverTs || 0);
+    if (refused) throw new Error(refused);
     SYNC.lastOk = Date.now(); await setMeta("sync.lastOk", SYNC.lastOk);
     SYNC.lastErr = ""; SYNC.state = "ok";
     return { ok: true, received: n };

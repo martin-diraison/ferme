@@ -1,7 +1,7 @@
 /* Tests des règles métier : node --test tests/ */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lotTimeline, lotLocation, paddockStatus, restClass, pressureByPaddock, convertV8Movements, compForDate, ugbOf, padHistory, OUT, hayPeriods, hayRate } from "../js/domain.js";
+import { lotTimeline, lotLocation, paddockStatus, restClass, pressureByPaddock, convertV8Movements, compForDate, ugbOf, padHistory, OUT, hayPeriods, hayRate, hayStock } from "../js/domain.js";
 import { fromV8 } from "../js/migrate.js";
 
 const mv = (id, lotId, date, to, createdAt = 0) => ({ id, lotId, date, to, createdAt });
@@ -140,4 +140,12 @@ test("foin : périodes séparées par 3 semaines sans apport, rythme hors pauses
   /* jours comptés : 21 (juillet) + 1 (août) + 20 (1er→20 nov., en cours) = 42 j = 6 semaines, 7 apports */
   assert.ok(Math.abs(hayRate(foins, "2026-11-20") - 7 / 6) < 1e-9);
   assert.equal(hayRate([], "2026-11-20"), null);
+});
+
+test("stock de foin : rentrées − distributions, par type et année de fauche", () => {
+  const stocks = [{ type: "foin", year: 2026, n: 40 }, { type: "foin", year: 2026, n: "10" }, { type: "enrubanne", year: 2026, n: 3 }, { type: "foin", year: 2025, n: 2 }];
+  const foins = [{ type: "foin", year: 2026 }, { type: "foin", year: 2026 }, { type: "enrubanne", year: 2026 }, { type: "enrubanne", year: 2026 }, { type: "enrubanne", year: 2026 }, { type: "enrubanne", year: 2026 }, { type: "foin", year: 2025 }, { type: "foin", year: 2025 }, { type: "foin", year: 2024 }];
+  const s = hayStock(stocks, foins);
+  assert.deepEqual(s.map((e) => [e.key, e.in, e.out, e.left]), [["foin:2026", 50, 2, 48], ["enrubanne:2026", 3, 4, -1], ["foin:2025", 2, 2, 0], ["foin:2024", 0, 1, -1]]);
+  assert.deepEqual(hayStock([], []), []);
 });
