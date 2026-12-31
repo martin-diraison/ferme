@@ -262,3 +262,8 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .per-lab { color: var(--muted); font-weight: 700; }
 .per-val { text-align: center; font-size: 17px; }
 .per-arr { width: 48px; padding: 0; }
+.hay-bar2 { display: flex; height: 8px; }
+.hay-bar2 > span { border-radius: 0; }
+.hay-bar2 > span:first-child { border-radius: 4px 0 0 4px; }
+.hay-bar2 > span:last-child { border-radius: 0 4px 4px 0; }
+.hay-bar2 > span:only-child { border-radius: 4px; }

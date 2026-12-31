@@ -364,8 +364,12 @@ export function viewFoin(S, C) {
       .sort((a, b) => b.mine.length - a.mine.length);
     const max = Math.max(1, ...rows.map((r) => r.mine.length));
     h += `<h2>Par troupeau</h2><div class="list">` + rows.map(({ l, mine }) => {
+      const ne = mine.filter((f) => f.type === "enrubanne").length, nf = mine.length - ne;
       const t2 = mine.length ? "≈ " + fmtRate(hayRate(mine, C.today)) + " par semaine · dernier " + dateWords(mine[0].date, C.today) : "Aucun apport sur cette période";
-      return `<button type="button" class="li" data-a="lot-open" data-lot="${esc(l.id)}" data-back="foin">${dot(l.color)}<span class="grow"><span class="t1">${esc(l.name)}</span><span class="t2">${esc(t2)}</span>${mine.length ? `<span class="hay-bar"><span style="width:${(mine.length / max * 100).toFixed(1)}%;background:${esc(l.color)}"></span></span>` : ""}</span><span class="hay-count">${mine.length || "–"}</span></button>`;
+      const split = mine.length ? `<span class="t2">${[nf ? nf + " foin" : "", ne ? ne + " enrubanné" : ""].filter(Boolean).join(" · ")}</span>` : "";
+      /* barre en deux couleurs (foin / enrubanné), longueur proportionnelle au total du troupeau */
+      const bar = mine.length ? `<span class="hay-bar hay-bar2">${nf ? `<span style="width:${(nf / max * 100).toFixed(1)}%;background:${HAY_COLOR.foin}"></span>` : ""}${ne ? `<span style="width:${(ne / max * 100).toFixed(1)}%;background:${HAY_COLOR.enrubanne}"></span>` : ""}</span>` : "";
+      return `<button type="button" class="li" data-a="lot-open" data-lot="${esc(l.id)}" data-back="foin">${dot(l.color)}<span class="grow"><span class="t1">${esc(l.name)}</span>${split}<span class="t2">${esc(t2)}</span>${bar}</span><span class="hay-count">${mine.length || "–"}</span></button>`;
     }).join("") + `</div>`;
     /* 2. total consommé sur la période, réparti par type */
     const nf = list.filter((f) => f.type !== "enrubanne").length, ne = list.length - nf;
@@ -475,7 +479,7 @@ export function viewPlus(S, C) {
     ${item("sub-exports", "Exports et sauvegarde", "CSV, ZIP, sauvegarde JSON, restauration")}
     ${item("sub-settings", "Réglages", "Objectif de repos " + C.settings.restTarget + " j · catégories UGB · thème")}
     ${item("sub-mapcfg", "Parcelles et paddocks", GEO.parcels.length + " parcelles · " + GEO.pads.length + " paddocks · " + fmtNum(GEO.pads.reduce((s, p) => s + p.area, 0), 1) + " ha")}
-  </div><p class="small muted" style="margin:14px 4px">Suivi pâturage v9.4.0 · ${C.D.moves.length} déplacements · ${C.D.foins.length} foin</p></div>`;
+  </div><p class="small muted" style="margin:14px 4px">Suivi pâturage v9.4.1 · ${C.D.moves.length} déplacements · ${C.D.foins.length} foin</p></div>`;
 }
 const subHead = (title, back = "plus-back") => `<div class="row" style="flex-wrap:nowrap;gap:4px;margin:-8px 0 8px -10px"><button type="button" class="iconbtn" data-a="${back}" aria-label="Retour">${icon("back", 24)}</button><h1 style="font-size:24px">${title}</h1></div>`;
 

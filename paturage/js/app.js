@@ -10,7 +10,7 @@ import { viewHome, viewMove, viewCarte, viewCal, viewFoin, viewPlus, viewNav, vi
 import { parcelView, padScreenSize, MIN_TAP_PX } from "./mapsvg.js";
 import { attachMapGestures } from "./mapgesture.js";
 
-const VERSION = "9.4.0";
+const VERSION = "9.4.1";
 const app = document.getElementById("app");
 let BASE_CARTE = null;
 const SET = { restTarget: 45, pressureMax: 2, longStay: 10, theme: "light" };
